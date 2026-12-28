@@ -4,6 +4,18 @@ A local movie analyzer for LimeTorrents that filters out low-quality releases, u
 
 No external servers, API keys, or cloud services — everything runs locally on your machine.
 
+## Screenshots
+
+### Filtered Movie Report (`report.html`)
+Nested torrent release tables with IMDb scores, Rotten Tomatoes Audience Scores (critics tucked small in parentheses), YouTube trailer links, and instant client-side filters.
+
+![limer filtered movie report with IMDb, Rotten Tomatoes audience scores, and nested torrent tables](docs/report-preview.jpg)
+
+### Live BitTorrent Preview Player (`/watch`)
+Stream directly from the magnet swarm with automatic codec probing (`ffprobe`), hardware-accelerated H.264/AAC transcoding when needed, arbitrary timestamp seeking, and one-click IINA/VLC launch.
+
+![limer built-in BitTorrent streaming preview player with seeking](docs/player-preview.jpg)
+
 ## Features
 
 - **LimeTorrents Top Movies scraping**: parses `https://www.limetorrents.fun/cat_top/16/Movies/` and recovers truncated release names from `.torrent?title=...` query parameters.
