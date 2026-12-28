@@ -1,56 +1,56 @@
 # limer
 
-Локальный анализатор топа фильмов с LimeTorrents с автоматической фильтрацией мусора, подтяжкой свежих оценок **IMDb** и **Rotten Tomatoes** (главная оценка — **зрители**, критики указаны мелко в скобках), прямыми ссылками на трейлеры на **YouTube**, вложенными таблицами раздач и опциональным предпросмотром видео прямо из торрента с произвольной перемоткой.
+A local movie analyzer for LimeTorrents that filters out low-quality releases, unwanted countries/languages, and poorly rated titles, enriches the remaining movies with fresh **IMDb** and **Rotten Tomatoes** ratings (highlighting the **Audience Score** with critics tucked neatly in parentheses), adds direct **YouTube trailer** links, groups duplicate releases into nested sub-tables, and includes an optional local **BitTorrent video preview** player with arbitrary-position seeking.
 
-Никаких внешних серверов, API-ключей и облаков — всё работает исключительно локально на вашем компьютере.
+No external servers, API keys, or cloud services — everything runs locally on your machine.
 
-## Возможности
+## Features
 
-- **Парсинг списка фильмов** с `https://www.limetorrents.fun/cat_top/16/Movies/` (включая восстановление обрезанных названий из параметров `.torrent`-ссылки).
-- **Жёсткая фильтрация шума**:
-  - экранки и скринеры (`CAM`, `CAMRip`, `HDCAM`, `TS`, `HDTS`, `Telesync`, `TC`, `Telecine`, `SCR`, `DVDScr`, `Screener`, `PreDVD`, `Workprint` и др. — проверка только по хвосту после названия/года, чтобы не задеть фильмы вроде *Scream* или *Cam*);
-  - нежелательные страны и языки (по умолчанию исключены Индия и индийские языки, включая теги в квадратных скобках `[Tel Tam Hin]`);
-  - случайные эпизоды сериалов (`S01E01`, `S01 EP01`);
-  - пороги по рейтингу (по умолчанию скрываются фильмы с `IMDb < 6.0` или оценкой зрителей `RT < 75%`).
-- **Рейтинги и метаданные**:
-  - свежие оценки и число голосов из официального ежедневного датасета IMDb (`title.ratings.tsv.gz`);
-  - оценка зрителей (Popcornmeter) как основная и оценка критиков (Tomatometer) мелко в скобках снизу с Rotten Tomatoes;
-  - дата выхода, страна, жанры, хронометраж, описание, постер (по клику открывается полноразмерный кадр/постер) и прямая ссылка **«▶ Трейлер на YouTube»** (из Cinemeta, с фолбэком на поиск YouTube).
-- **Группировка дубликатов**:
-  - все раздачи одного фильма (включая рабочие названия) объединяются в одну строку;
-  - внутри строки — вложенная таблица всех доступных релизов с качеством, размером, сидами, личами, кнопками **«▶ Смотреть»**, `.torrent`, `Magnet` и копированием magnet-ссылки.
-- **Локальный HTML-отчёт (`report.html`)**:
-  - сортировка по клику на заголовки, мгновенная фильтрация (поиск, мин. IMDb, мин. RT зрителей, год, `4K`/`1080p+`), авто/светлая/тёмная тема;
-  - свёрнутый блок **«Отфильтровано»** внизу страницы с причиной отбраковки каждого торрента.
-- **Предпросмотр видео прямо из торрента (опционально)**:
-  - кнопка **«▶ Смотреть»** открывает локальный веб-плеер (`http://127.0.0.1:8787/watch?...`), который стримит видео через встроенный `WebTorrent` и позволяет перематывать в любую точку фильма;
-  - автоматический выбор режима через `ffprobe`:
-    - **Прямой поток** — для MP4/WebM с H.264/AAC;
-    - **Ремукс (AAC)** — для H.264 в MKV или со звуком AC3/EAC3/DTS;
-    - **Перекодировка (H.264)** — для HEVC/x265 (на macOS используется аппаратный `h264_videotoolbox` с автоматическим фолбэком на `libx264`);
-  - управление в плеере: `Пробел` (пауза), `←`/`→` (`−10с`/`+30с`), `M` (звук), `F` (полный экран), прямой переход по `ЧЧ:ММ:СС`, скорость, выбор видеофайла;
-  - кнопки **«Открыть в IINA»** / **«Открыть в VLC»**, если эти плееры установлены;
-  - временные фрагменты автоматически удаляются по кнопке **«Остановить и очистить»**, по `Ctrl+C` в консоли или после `idle_cleanup_minutes` минут простоя (по умолчанию `10`).
+- **LimeTorrents Top Movies scraping**: parses `https://www.limetorrents.fun/cat_top/16/Movies/` and recovers truncated release names from `.torrent?title=...` query parameters.
+- **Smart noise filtering**:
+  - drops camera/screener releases (`CAM`, `CAMRip`, `HDCAM`, `TS`, `HDTS`, `Telesync`, `TC`, `Telecine`, `SCR`, `DVDScr`, `Screener`, `PreDVD`, `Workprint`, etc.) — checked only against the release tags after the title/year so legitimate titles like *Scream* or *Cam* are never dropped;
+  - excludes configured countries and languages (by default: India and Indian languages, including bracketed multi-audio tags like `[Tel Tam Hin]`);
+  - removes accidental TV episodes (`S01E01`, `S01 EP01`);
+  - enforces minimum rating thresholds (default: hides movies with `IMDb < 6.0` or `RT Audience < 75%`).
+- **Ratings & metadata**:
+  - fresh ratings and vote counts from IMDb's official daily dataset (`title.ratings.tsv.gz`);
+  - Rotten Tomatoes **Audience Score** (Popcornmeter) as primary rating, with **Critics Score** (Tomatometer) shown small in parentheses underneath;
+  - release date, country, genres, runtime, synopsis, clickable poster (opens full-size backdrop/poster lightbox), and direct **YouTube trailer** link (from Cinemeta, falling back to YouTube search when unavailable).
+- **Duplicate grouping**:
+  - merges all torrents of the same movie (including working titles resolved to the same IMDb ID) into one row;
+  - displays a nested sub-table inside each row with quality badges, file size, seeders, leechers, **Watch** preview, `.torrent`, `Magnet`, and one-click copy-magnet buttons.
+- **Self-contained HTML report (`report.html`)**:
+  - sortable columns, instant client-side filters (search, min IMDb, min RT Audience, min year, `4K`/`1080p+`), and Auto/Light/Dark theme toggle;
+  - collapsible **Filtered out** audit table at the bottom listing every excluded torrent and the exact reason.
+- **Optional live BitTorrent preview player**:
+  - clicking **▶ Смотреть** (Watch) opens a local browser player (`http://127.0.0.1:8787/watch?...`) powered by `WebTorrent`, streaming directly from the magnet swarm with arbitrary timeline seeking;
+  - automatic mode detection via `ffprobe`:
+    - **Direct stream** for browser-native MP4/WebM (H.264/AAC);
+    - **Remux (AAC)** for H.264 in MKV or with AC3/EAC3/DTS audio;
+    - **Transcode (H.264)** for HEVC/x265 (uses hardware `h264_videotoolbox` on macOS with automatic `libx264` fallback);
+  - keyboard shortcuts (`Space` play/pause, `←`/`→` −10s/+30s, `M` mute, `F` fullscreen), direct `HH:MM:SS` timestamp jump, playback speed selector, and multi-file switcher;
+  - one-click **IINA** / **VLC** launch buttons when installed;
+  - automatic cleanup of temporary torrent chunks on stop, `Ctrl+C`, or after `idle_cleanup_minutes` of inactivity (default: `10`).
 
-## Пререквизиты
+## Prerequisites
 
-### Обязательно (для генерации `report.html`)
+### Required (HTML report generation only)
 
-- **Python 3.10+** — используются **только модули стандартной библиотеки**, никаких `pip install` не требуется.
+- **Python 3.10+** — uses **standard library modules only**; no `pip install` needed.
 
-### Опционально (для предпросмотра видео «▶ Смотреть»)
+### Optional (live BitTorrent video preview)
 
-- **Node.js 18+** и **npm** — для локального стрим-сервера (`server/index.mjs`) и пакета `webtorrent` (ставится через `npm install --omit=optional`, без компиляции нативного `utp-native`).
-- **FFmpeg** и **FFprobe** — для определения кодеков, ремукса MKV/AC3/EAC3 → AAC и перекодирования HEVC → H.264 (на macOS задействуется аппаратный энкодер `h264_videotoolbox`, на других системах — `libx264`).
-- **IINA** (macOS) и/или **VLC** — опционально, чтобы открывать поток во внешнем плеере в один клик.
+- **Node.js 18+** and **npm** — runs the local streaming server (`server/index.mjs`) and installs `webtorrent` (via `npm install --omit=optional`, skipping the optional native `utp-native` build).
+- **FFmpeg** and **FFprobe** — probes media codecs, remuxes MKV/AC3/EAC3 audio to AAC, and transcodes HEVC to H.264 (`h264_videotoolbox` on macOS, `libx264` elsewhere).
+- **IINA** (macOS) and/or **VLC** — optional, for opening the stream in an external desktop player.
 
-### Установка пререквизитов
+### Installing Prerequisites
 
 **macOS (Homebrew):**
 
 ```bash
 brew install python node ffmpeg
-# Опционально (внешние видеоплееры):
+# Optional external video players:
 brew install --cask iina vlc
 ```
 
@@ -59,93 +59,95 @@ brew install --cask iina vlc
 ```bash
 sudo apt update
 sudo apt install -y python3 nodejs npm ffmpeg
-# Опционально:
+# Optional:
 sudo apt install -y vlc
 ```
 
-## Установка и запуск
+## Setup & Usage
 
 ```bash
 git clone https://github.com/sla-000/limer.git
 cd limer
 
-# Опционально — один раз установить зависимости для предпросмотра видео:
+# Optional — one-time install for live video preview:
 cd server && npm install --omit=optional && cd ..
 ```
 
-### Основной режим (отчёт + предпросмотр видео)
+### Default Mode (report + live preview server)
 
 ```bash
 python3 analyze.py
 ```
 
-Скрипт соберёт и отфильтрует список фильмов, сгенерирует `report.html`, поднимет локальный стрим-сервер на `http://127.0.0.1:8787/`, откроет отчёт в браузере и **останется висеть в консоли**. Для остановки сервера, очистки временных файлов и возврата в консоль нажмите **Ctrl+C**.
+This scrapes and filters the movie list, builds `report.html`, starts the local streaming server at `http://127.0.0.1:8787/`, opens the report in your browser, and **stays running in the foreground**. Press **Ctrl+C** to gracefully stop the server, clean up temporary files, and return to your shell.
 
-### Только HTML-отчёт (без Node.js / FFmpeg)
+### Report Only (no Node.js / FFmpeg required)
 
 ```bash
 python3 analyze.py --no-serve
 ```
 
-### Флаги командной строки
+### CLI Flags
 
-| Флаг | Описание |
+| Flag | Description |
 | --- | --- |
-| `--no-open` | Не открывать браузер автоматически. |
-| `--no-serve` | Не запускать локальный стрим-сервер (только генерация `report.html`). |
-| `--refresh-cache` | Принудительно обновить локальный кэш рейтингов IMDb и метаданных. |
-| `--output FILE` | Сохранить отчёт под другим именем/путём. |
-| `--url URL` | Проанализировать другую страницу списка LimeTorrents. |
-| `--config FILE` | Использовать альтернативный файл конфигурации. |
+| `--no-open` | Do not automatically open the report in the browser. |
+| `--no-serve` | Do not start the local streaming server (generate `report.html` only). |
+| `--refresh-cache` | Force-refresh cached IMDb ratings and movie metadata. |
+| `--output FILE` | Write the HTML report to a custom path. |
+| `--url URL` | Analyze a different LimeTorrents listing URL. |
+| `--config FILE` | Use an alternative configuration file. |
 
-## Настройка (`config.json`)
+## Configuration (`config.json`)
 
-| Параметр | Описание |
+| Key | Description |
 | --- | --- |
-| `url` | URL списка фильмов на LimeTorrents. |
-| `output_html` | Путь к выходному HTML-отчёту (по умолчанию `report.html`). |
-| `open_browser` | Автоматически открывать отчёт после генерации (`true`/`false`). |
-| `cache_ttl_hours` | Время жизни кэша в `.cache/` (по умолчанию `24` часа). |
-| `max_workers` | Число потоков для параллельной загрузки метаданных (по умолчанию `6`). |
-| `excluded_countries` | Список исключаемых стран (по умолчанию `["India"]`). |
-| `exclude_country_mode` | `"primary"` — отбрасывать, если страна указана первой или единственной; `"any"` — при любом совпадении в копродукции. |
-| `excluded_languages` | Языки в названии торрента, которые отбрасываются сразу (`Telugu`, `Tamil`, `Hindi`, `Malayalam` и др.). |
-| `excluded_language_abbrevs` | Короткие метки внутри квадратных скобок (`[Tel Tam Hin]`), чтобы избежать ложных срабатываний на обычных словах. |
-| `excluded_quality_tags` | Теги экранного/низкого качества (`CAM`, `CAMRip`, `HDCAM`, `TS`, `HDTS`, `Telesync`, `TC`, `Telecine`, `SCR`, `DVDScr`, `Screener`, `PreDVD`, `Workprint` и др.). |
-| `exclude_tv_episodes` | Отбрасывать случайные эпизоды сериалов (`S01E01`, `S01 EP01`). |
-| `min_year` | Минимальный год выхода (`null` — без ограничения). |
-| `min_imdb_rating` | Минимальный рейтинг IMDb (по умолчанию `6.0`). |
-| `min_rt_audience` | Минимальная оценка зрителей Rotten Tomatoes в % (по умолчанию `75`). |
-| `stream_server` | Настройки локального стрим-сервера (`host`, `port`, `auto_start`, `idle_cleanup_minutes`). |
+| `url` | LimeTorrents listing URL to scrape. |
+| `output_html` | Output HTML filename/path (default: `report.html`). |
+| `open_browser` | Automatically open the report after generation (`true`/`false`). |
+| `cache_ttl_hours` | Cache lifetime inside `.cache/` (default: `24` hours). |
+| `max_workers` | Thread count for concurrent metadata lookups (default: `6`). |
+| `excluded_countries` | Countries to exclude (default: `["India"]`). |
+| `exclude_country_mode` | `"primary"` excludes when the primary/sole country matches; `"any"` excludes on any co-production match. |
+| `excluded_languages` | Language keywords rejected directly from release names (`Telugu`, `Tamil`, `Hindi`, `Malayalam`, etc.). |
+| `excluded_language_abbrevs` | Short tags matched only inside `[...]` brackets (e.g. `[Tel Tam Hin]`) to avoid false positives in normal titles. |
+| `excluded_quality_tags` | Low-quality/cam tags (`CAM`, `CAMRip`, `HDCAM`, `TS`, `HDTS`, `Telesync`, `TC`, `Telecine`, `SCR`, `DVDScr`, `Screener`, `PreDVD`, `Workprint`, etc.). |
+| `exclude_tv_episodes` | Skip accidental TV episode uploads (`S01E01`, `S01 EP01`). |
+| `min_year` | Minimum release year (`null` for no limit). |
+| `min_imdb_rating` | Minimum IMDb rating (default: `6.0`). |
+| `min_rt_audience` | Minimum Rotten Tomatoes Audience Score in % (default: `75`). |
+| `stream_server` | Local preview server settings (`host`, `port`, `auto_start`, `idle_cleanup_minutes`). |
 
-## Структура проекта
+## Project Structure
 
 ```text
 limer/
-├── analyze.py            # CLI-точка входа и управление циклом работы стрим-сервера
-├── scraper.py            # Парсер LimeTorrents, разбор тегов качества и предфильтр
-├── metadata.py           # Обогащение (IMDb dataset/suggest, Cinemeta, RT, YouTube-трейлеры)
-├── report.py             # Генератор автономного report.html
-├── config.json           # Конфигурация фильтров, порогов и стрим-сервера
-├── test_analyzer.py      # Unit-тесты Python-части
+├── analyze.py            # CLI entrypoint and foreground streaming server lifecycle
+├── scraper.py            # LimeTorrents parser, quality extraction, and pre-filter
+├── metadata.py           # IMDb dataset/suggest, Cinemeta, RT scores, YouTube trailers
+├── report.py             # Self-contained report.html generator
+├── config.json           # Filters, rating thresholds, and streaming server settings
+├── test_analyzer.py      # Python unit tests
 └── server/
-    ├── index.mjs         # Локальный HTTP Range + WebTorrent + FFmpeg стрим-сервер
-    ├── player.html       # Встроенный веб-плеер с перемоткой и выбором режима
-    ├── package.json      # Зависимости Node.js (webtorrent)
+    ├── index.mjs         # Local HTTP Range + WebTorrent + FFmpeg streaming server
+    ├── player.html       # Built-in web player with seeking and mode switcher
+    ├── package.json      # Node.js dependencies (webtorrent)
     ├── package-lock.json
-    └── test_server.mjs   # Тесты сервера, FFmpeg-транскода и живого стриминга
+    └── test_server.mjs   # Server, FFmpeg transcode, and live torrent smoke tests
 ```
 
-## Тесты
+## Tests
 
 ```bash
-# Python unit-тесты:
+# Python unit tests:
 python3 -m unittest test_analyzer.py -v
 
-# Тесты Node.js стрим-сервера (HTTP, FFmpeg HEVC+AC3 → MP4, живой торрент):
+# Node.js streaming server tests (HTTP, FFmpeg HEVC+AC3 -> MP4, live swarm):
 node server/test_server.mjs
 ```
 
-## Примечание
+## Notes
 
-Инструмент предназначен для личного локального использования. Локальный стрим-сервер слушает только `127.0.0.1` и использует `{ lsd: false, utp: false }`, чтобы не конфликтовать с десктопными торрент-клиентами (например, Transmission) на порту `6771`.
+- Designed strictly for personal local use. The streaming server binds exclusively to `127.0.0.1`.
+- `WebTorrent` runs with `{ lsd: false, utp: false }` so it does not conflict with desktop BitTorrent clients (such as Transmission) on UDP port `6771`.
+- Note: UI labels inside the generated `report.html` and `server/player.html` are currently in Russian.
