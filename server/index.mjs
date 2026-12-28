@@ -381,7 +381,7 @@ export function createStreamServer(options = {}) {
     const picked = pickDefaultVideo(videos, requestedIndex);
     if (!picked) {
       session.state = 'error';
-      session.error = 'В торренте не найдено видеофайлов.';
+      session.error = 'No video files found in this torrent.';
       return;
     }
 
@@ -790,7 +790,7 @@ export function createStreamServer(options = {}) {
       if (p === '/' && req.method === 'GET') {
         if (!fs.existsSync(REPORT_PATH)) {
           res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-          return res.end('<h1>report.html не найден</h1><p>Сначала запустите <code>python3 analyze.py</code></p>');
+          return res.end('<h1>report.html not found</h1><p>Run <code>python3 analyze.py</code> first.</p>');
         }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(REPORT_PATH).pipe(res);

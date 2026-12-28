@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Предпросмотр видео — LimeTorrents</title>
+  <title>Video Preview — limer</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -378,31 +378,31 @@
 <body>
   <header class="topbar">
     <div class="title-block">
-      <h1 id="movie-title">Загрузка торрента…</h1>
+      <h1 id="movie-title">Loading torrent…</h1>
       <div class="release-sub" id="release-name"></div>
     </div>
     <div class="actions-block">
-      <select id="file-select" aria-label="Видеофайл" hidden></select>
-      <label for="mode-select" class="release-sub" style="margin:0;">Режим:</label>
-      <select id="mode-select" aria-label="Режим воспроизведения">
-        <option value="auto">Авто</option>
-        <option value="direct">Прямой поток</option>
-        <option value="remux">Ремукс (AAC)</option>
-        <option value="transcode">Перекодировка (H.264)</option>
+      <select id="file-select" aria-label="Video file" hidden></select>
+      <label for="mode-select" class="release-sub" style="margin:0;">Mode:</label>
+      <select id="mode-select" aria-label="Playback mode">
+        <option value="auto">Auto</option>
+        <option value="direct">Direct stream</option>
+        <option value="remux">Remux (AAC)</option>
+        <option value="transcode">Transcode (H.264)</option>
       </select>
-      <button type="button" class="btn" id="btn-iina" hidden>Открыть в IINA</button>
-      <button type="button" class="btn" id="btn-vlc" hidden>Открыть в VLC</button>
-      <button type="button" class="btn btn-danger" id="btn-stop">Остановить и очистить</button>
+      <button type="button" class="btn" id="btn-iina" hidden>Open in IINA</button>
+      <button type="button" class="btn" id="btn-vlc" hidden>Open in VLC</button>
+      <button type="button" class="btn btn-danger" id="btn-stop">Stop &amp; Clean Cache</button>
     </div>
   </header>
 
   <section class="status-strip" aria-live="polite">
-    <span class="pill"><span class="dot warn" id="state-dot"></span><strong id="state-text">Инициализация…</strong></span>
-    <span class="pill">Пиры: <strong id="stat-peers">0</strong></span>
-    <span class="pill">Скорость: <strong id="stat-speed">0 МБ/с</strong></span>
-    <span class="pill">Загружено: <strong id="stat-progress">0%</strong></span>
-    <span class="pill">Кодеки: <strong id="stat-codecs">анализ…</strong></span>
-    <span class="pill">Поток: <strong id="stat-mode">—</strong></span>
+    <span class="pill"><span class="dot warn" id="state-dot"></span><strong id="state-text">Initializing…</strong></span>
+    <span class="pill">Peers: <strong id="stat-peers">0</strong></span>
+    <span class="pill">Speed: <strong id="stat-speed">0 MB/s</strong></span>
+    <span class="pill">Downloaded: <strong id="stat-progress">0%</strong></span>
+    <span class="pill">Codecs: <strong id="stat-codecs">probing…</strong></span>
+    <span class="pill">Stream: <strong id="stat-mode">—</strong></span>
   </section>
 
   <main class="player-stage">
@@ -410,8 +410,8 @@
       <video id="player" autoplay playsinline></video>
       <div class="overlay" id="overlay">
         <div class="spinner" id="overlay-spinner"></div>
-        <div class="overlay-title" id="overlay-title">Подключаемся к пирам…</div>
-        <div class="overlay-sub" id="overlay-sub">Ищем раздачу в сети BitTorrent и загружаем заголовок видео.</div>
+        <div class="overlay-title" id="overlay-title">Connecting to peers…</div>
+        <div class="overlay-sub" id="overlay-sub">Finding the swarm on BitTorrent and fetching the video header.</div>
       </div>
     </div>
 
@@ -426,21 +426,21 @@
           max="0"
           step="1"
           value="0"
-          aria-label="Перемотка видео"
+          aria-label="Seek video"
           aria-valuetext="00:00:00"
         >
       </div>
 
       <div class="controls-row">
         <div class="ctrl-group">
-          <button type="button" class="btn btn-primary" id="btn-play" aria-label="Воспроизвести или пауза">▶</button>
-          <button type="button" class="btn" id="btn-back" title="Назад на 10 сек (←)">-10с</button>
-          <button type="button" class="btn" id="btn-fwd" title="Вперёд на 30 сек (→)">+30с</button>
-          <button type="button" class="btn" id="btn-mute" title="Звук (M)">🔊</button>
+          <button type="button" class="btn btn-primary" id="btn-play" aria-label="Play or pause">▶</button>
+          <button type="button" class="btn" id="btn-back" title="Back 10s (←)">-10s</button>
+          <button type="button" class="btn" id="btn-fwd" title="Forward 30s (→)">+30s</button>
+          <button type="button" class="btn" id="btn-mute" title="Mute (M)">🔊</button>
           <div class="vol-wrap">
-            <input type="range" id="vol-bar" class="media-slider" min="0" max="1" step="0.05" value="1" aria-label="Громкость">
+            <input type="range" id="vol-bar" class="media-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
           </div>
-          <select id="speed-select" aria-label="Скорость воспроизведения">
+          <select id="speed-select" aria-label="Playback speed">
             <option value="0.75">0.75×</option>
             <option value="1" selected>1×</option>
             <option value="1.25">1.25×</option>
@@ -450,15 +450,15 @@
         </div>
 
         <div class="ctrl-group">
-          <input type="text" id="jump-input" class="jump-input" placeholder="ЧЧ:ММ:СС" aria-label="Перейти к времени">
-          <button type="button" class="btn" id="btn-jump">Перейти</button>
-          <button type="button" class="btn" id="btn-fs" title="Полный экран (F)">⛶</button>
+          <input type="text" id="jump-input" class="jump-input" placeholder="HH:MM:SS" aria-label="Jump to timestamp">
+          <button type="button" class="btn" id="btn-jump">Jump</button>
+          <button type="button" class="btn" id="btn-fs" title="Fullscreen (F)">⛶</button>
         </div>
       </div>
     </div>
 
     <div class="hint-bar">
-      Горячие клавиши: Пробел — пауза · ← / → — ±10с/±30с · M — звук · F — полный экран. Перемотка работает в любую точку фильма.
+      Shortcuts: Space — play/pause · ← / → — -10s/+30s · M — mute · F — fullscreen. Seeking works at any timestamp in the movie.
     </div>
   </main>
 
@@ -466,7 +466,7 @@
     (() => {
       const params = new URLSearchParams(window.location.search);
       const magnet = params.get('magnet') || '';
-      const movieTitle = params.get('title') || 'Предпросмотр торрента';
+      const movieTitle = params.get('title') || 'Torrent Preview';
       const releaseName = params.get('release') || '';
 
       const titleEl = document.getElementById('movie-title');
@@ -507,7 +507,7 @@
 
       titleEl.textContent = movieTitle;
       releaseEl.textContent = releaseName;
-      document.title = `${movieTitle} — Предпросмотр`;
+      document.title = `${movieTitle} — Preview`;
 
       let currentHash = null;
       let pollTimer = null;
@@ -548,10 +548,10 @@
 
       function formatBytes(bytes) {
         const b = Number(bytes) || 0;
-        if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} ГБ`;
-        if (b >= 1024 ** 2) return `${(b / 1024 ** 2).toFixed(1)} МБ`;
-        if (b >= 1024) return `${(b / 1024).toFixed(0)} КБ`;
-        return `${b} Б`;
+        if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} GB`;
+        if (b >= 1024 ** 2) return `${(b / 1024 ** 2).toFixed(1)} MB`;
+        if (b >= 1024) return `${(b / 1024).toFixed(0)} KB`;
+        return `${b} B`;
       }
 
       function setOverlay(visible, title, sub, spinning = true) {
@@ -562,9 +562,9 @@
       }
 
       function modeLabel(mode) {
-        if (mode === 'direct') return 'Прямой поток';
-        if (mode === 'remux') return 'Ремукс (AAC)';
-        if (mode === 'transcode') return 'Перекодировка (H.264)';
+        if (mode === 'direct') return 'Direct stream';
+        if (mode === 'remux') return 'Remux (AAC)';
+        if (mode === 'transcode') return 'Transcode (H.264)';
         return '—';
       }
 
@@ -582,7 +582,7 @@
         if (mode === 'direct') {
           seekOffset = 0;
           streamStarted = true;
-          setOverlay(true, 'Запуск прямого потока…', 'Буферизация из сети BitTorrent…');
+          setOverlay(true, 'Starting direct stream…', 'Buffering from the BitTorrent swarm…');
           video.src = `/api/raw/${currentHash}`;
           video.load();
           video.addEventListener(
@@ -604,10 +604,10 @@
           streamStarted = true;
           setOverlay(
             true,
-            clampedStart > 0 ? `Перемотка к ${formatTime(clampedStart)}…` : 'Запуск видеопотока…',
+            clampedStart > 0 ? `Seeking to ${formatTime(clampedStart)}…` : 'Starting video stream…',
             mode === 'remux'
-              ? 'Быстрый ремукс контейнера и конвертация звука в AAC…'
-              : 'Аппаратное декодирование/конвертация видео в H.264 + AAC…'
+              ? 'Fast container remux and audio conversion to AAC…'
+              : 'Hardware-accelerated video transcoding to H.264 + AAC…'
           );
           video.src = `/api/transcode/${currentHash}?start=${encodeURIComponent(clampedStart)}&mode=${mode}&_=${Date.now()}`;
           video.load();
@@ -637,7 +637,7 @@
       function updateStatusUI(st) {
         if (!st) return;
         statPeers.textContent = String(st.numPeers || 0);
-        statSpeed.textContent = `${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} МБ/с`;
+        statSpeed.textContent = `${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} MB/s`;
         const pct = ((st.progress || 0) * 100).toFixed(1);
         statProgress.textContent = st.fileSize
           ? `${pct}% (${formatBytes(st.downloaded)} / ${formatBytes(st.fileSize)})`
@@ -670,24 +670,24 @@
 
         if (st.state === 'error') {
           stateDot.className = 'dot err';
-          stateText.textContent = 'Ошибка';
-          setOverlay(true, 'Не удалось открыть торрент', st.error || 'Проверьте magnet-ссылку.', false);
+          stateText.textContent = 'Error';
+          setOverlay(true, 'Failed to open torrent', st.error || 'Please check the magnet link.', false);
           return;
         }
 
         if (st.state === 'metadata') {
           stateDot.className = 'dot warn';
-          stateText.textContent = 'Поиск метаданных…';
+          stateText.textContent = 'Fetching metadata…';
           setOverlay(
             true,
-            'Подключаемся к пирам…',
-            `Пиров: ${st.numPeers || 0} · Ожидаем структуру файлов из BitTorrent-сети.`
+            'Connecting to peers…',
+            `Peers: ${st.numPeers || 0} · Waiting for file metadata from the BitTorrent swarm.`
           );
           return;
         }
 
         stateDot.className = 'dot ok';
-        stateText.textContent = st.probe ? 'Готово к просмотру' : 'Анализ кодеков…';
+        stateText.textContent = st.probe ? 'Ready to play' : 'Probing codecs…';
 
         if (st.probe) {
           const vc = (st.probe.videoCodec || '?').toUpperCase();
@@ -709,8 +709,8 @@
         } else if (!streamStarted && st.state === 'ready') {
           setOverlay(
             true,
-            'Анализ видеофайла…',
-            `Пиров: ${st.numPeers || 0} · Скорость: ${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} МБ/с · Определяем кодеки через ffprobe.`
+            'Probing video file…',
+            `Peers: ${st.numPeers || 0} · Speed: ${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} MB/s · Detecting codecs with ffprobe.`
           );
         }
       }
@@ -730,8 +730,8 @@
       async function init() {
         if (!magnet || !magnet.startsWith('magnet:?xt=urn:btih:')) {
           stateDot.className = 'dot err';
-          stateText.textContent = 'Нет magnet-ссылки';
-          setOverlay(true, 'Некорректная ссылка', 'Откройте видео из report.html кнопкой «▶ Смотреть».', false);
+          stateText.textContent = 'Missing magnet link';
+          setOverlay(true, 'Invalid link', 'Open a video from report.html using the "▶ Watch" button.', false);
           return;
         }
         try {
@@ -743,8 +743,8 @@
           const data = await resp.json();
           if (!resp.ok) {
             stateDot.className = 'dot err';
-            stateText.textContent = 'Ошибка запуска';
-            setOverlay(true, 'Ошибка запуска торрента', data.error || 'Неизвестная ошибка.', false);
+            stateText.textContent = 'Start error';
+            setOverlay(true, 'Failed to start torrent', data.error || 'Unknown error.', false);
             return;
           }
           currentHash = data.hash;
@@ -752,8 +752,8 @@
           pollTimer = setInterval(pollStatus, 1500);
         } catch {
           stateDot.className = 'dot err';
-          stateText.textContent = 'Сервер недоступен';
-          setOverlay(true, 'Стрим-сервер недоступен', 'Запустите python3 analyze.py или node server/index.mjs.', false);
+          stateText.textContent = 'Server offline';
+          setOverlay(true, 'Stream server unavailable', 'Run python3 analyze.py or node server/index.mjs.', false);
         }
       }
 
@@ -767,7 +767,7 @@
       });
       video.addEventListener('waiting', () => {
         if (streamStarted) {
-          setOverlay(true, 'Буферизация…', 'Догружаем ближайшие фрагменты из сети BitTorrent…');
+          setOverlay(true, 'Buffering…', 'Fetching nearby chunks from the BitTorrent swarm…');
         }
       });
       video.addEventListener('canplay', () => {
@@ -777,8 +777,8 @@
         if (!streamStarted || stopped) return;
         setOverlay(
           true,
-          'Ошибка воспроизведения',
-          'Попробуйте переключить режим на «Перекодировка (H.264)» или открыть поток в IINA/VLC.',
+          'Playback error',
+          'Try switching mode to "Transcode (H.264)" or opening the stream in IINA/VLC.',
           false
         );
       });
@@ -856,7 +856,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ magnet, title: movieTitle, fileIndex }),
         });
-        setOverlay(true, 'Переключение файла…', 'Анализируем выбранный видеофайл.');
+        setOverlay(true, 'Switching file…', 'Probing the selected video file.');
         pollStatus();
       });
 
@@ -905,8 +905,8 @@
           }
         }
         stateDot.className = 'dot';
-        stateText.textContent = 'Остановлено и очищено';
-        setOverlay(true, 'Воспроизведение остановлено', 'Временные файлы торрента удалены. Вкладку можно закрыть.', false);
+        stateText.textContent = 'Stopped & cleaned';
+        setOverlay(true, 'Playback stopped', 'Temporary torrent files have been removed. You can close this tab.', false);
       });
 
       document.addEventListener('keydown', (e) => {
@@ -921,10 +921,10 @@
         } else if (e.code === 'ArrowRight') {
           e.preventDefault();
           seekTo(getCurrentTime() + 30);
-        } else if (e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') {
+        } else if (e.key === 'm' || e.key === 'M') {
           video.muted = !video.muted;
           btnMute.textContent = video.muted ? '🔇' : '🔊';
-        } else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+        } else if (e.key === 'f' || e.key === 'F') {
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
           else videoShell.requestFullscreen?.().catch(() => {});
         }

@@ -24,8 +24,7 @@ def _safe_url(url: str) -> str:
 def _format_date(iso_date: str, fallback_year: Any) -> tuple[str, str]:
     """Return (display_date, sort_value)."""
     if iso_date and re.match(r"^\d{4}-\d{2}-\d{2}$", iso_date):
-        y, m, d = iso_date.split("-")
-        return f"{d}.{m}.{y}", iso_date
+        return iso_date, iso_date
     if fallback_year:
         ys = str(fallback_year).strip()
         if re.match(r"^\d{4}$", ys):
@@ -41,10 +40,10 @@ def _format_votes(votes: Any) -> str:
     except (TypeError, ValueError):
         return ""
     if n >= 1_000_000:
-        return f"{n / 1_000_000:.1f}M голосов"
+        return f"{n / 1_000_000:.1f}M votes"
     if n >= 1_000:
-        return f"{n / 1_000:.1f}K голосов" if n < 100_000 else f"{round(n / 1_000)}K голосов"
-    return f"{n} голосов"
+        return f"{n / 1_000:.1f}K votes" if n < 100_000 else f"{round(n / 1_000)}K votes"
+    return f"{n} votes"
 
 
 def _imdb_badge_class(rating: float | None) -> str:
@@ -83,15 +82,15 @@ def _res_badge_class(resolution: str) -> str:
 
 def _reason_label(reason: str) -> str:
     if reason == "tv_episode":
-        return "Сериалы / эпизоды"
+        return "TV episodes"
     if reason.startswith("bad_quality:"):
         return "CAM / TS / Screener"
     if reason.startswith("excluded_language:"):
-        return "Исключённые языки"
+        return "Excluded languages"
     if reason.startswith("excluded_country:"):
-        return "Исключённые страны"
+        return "Excluded countries"
     if reason.startswith("min_"):
-        return "Фильтры рейтинга / года"
+        return "Rating / year filters"
     return reason
 
 
@@ -134,21 +133,21 @@ def _build_nested_torrents_table(
             if watch_url:
                 links_parts.append(
                     f'<a class="dl-btn dl-watch" href="{watch_url}" target="_blank" '
-                    f'rel="noopener noreferrer" title="Открыть предпросмотр видео с перемоткой">▶ Смотреть</a>'
+                    f'rel="noopener noreferrer" title="Open streaming preview with seeking">▶ Watch</a>'
                 )
         if tor_url:
             links_parts.append(
                 f'<a class="dl-btn dl-torrent" href="{tor_url}" rel="noopener noreferrer" '
-                f'title="Скачать .torrent файл">.torrent</a>'
+                f'title="Download .torrent file">.torrent</a>'
             )
         if mag_url:
             links_parts.append(
                 f'<a class="dl-btn dl-magnet" href="{mag_url}" '
-                f'title="Открыть magnet-ссылку в торрент-клиенте">Magnet</a>'
+                f'title="Open magnet link in torrent client">Magnet</a>'
             )
             links_parts.append(
                 f'<button type="button" class="dl-btn dl-copy" data-magnet="{mag_url}" '
-                f'title="Скопировать magnet-ссылку" aria-label="Скопировать magnet-ссылку">📋</button>'
+                f'title="Copy magnet link" aria-label="Copy magnet link">📋</button>'
             )
 
         added_html = f'<div class="t-added">{_esc(added)}</div>' if added else ""
@@ -156,8 +155,8 @@ def _build_nested_torrents_table(
             "<tr>"
             f'<td class="st-quality"><div class="q-wrap" title="{_esc(raw_name)}">{"".join(tags)}</div>{added_html}</td>'
             f'<td class="st-size">{_esc(size_str)}</td>'
-            f'<td class="st-seed" title="Сидеры">{seeders:,}</td>'
-            f'<td class="st-leech" title="Личеры">{leechers:,}</td>'
+            f'<td class="st-seed" title="Seeders">{seeders:,}</td>'
+            f'<td class="st-leech" title="Leechers">{leechers:,}</td>'
             f'<td class="st-links"><div class="dl-group">{"".join(links_parts)}</div></td>'
             "</tr>"
         )
@@ -165,11 +164,11 @@ def _build_nested_torrents_table(
     return (
         '<table class="sub-table">'
         "<thead><tr>"
-        '<th scope="col">Качество</th>'
-        '<th scope="col">Размер</th>'
-        '<th scope="col">Сиды</th>'
-        '<th scope="col">Личи</th>'
-        '<th scope="col">Ссылки</th>'
+        '<th scope="col">Quality</th>'
+        '<th scope="col">Size</th>'
+        '<th scope="col">Seeds</th>'
+        '<th scope="col">Leech</th>'
+        '<th scope="col">Links</th>'
         "</tr></thead>"
         f'<tbody>{"".join(rows_html)}</tbody>'
         "</table>"
@@ -177,7 +176,7 @@ def _build_nested_torrents_table(
 
 
 def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1:8787") -> str:
-    title = movie.get("title") or "Без названия"
+    title = movie.get("title") or "Untitled"
     year = movie.get("year")
     release_display, release_sort = _format_date(movie.get("release_date") or "", year)
 
@@ -198,7 +197,7 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
     genres = movie.get("genres") or []
     genres_str = ", ".join(genres[:4])
     runtime = movie.get("runtime") or ""
-    description = movie.get("description") or "Описание отсутствует."
+    description = movie.get("description") or "No synopsis available."
     poster_url = _safe_url(movie.get("poster") or "")
     bg_url = _safe_url(movie.get("background") or "")
 
@@ -211,7 +210,7 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
     # Media thumbnails
     preview_src = bg_url or poster_url
     poster_html = (
-        f'<img class="poster-img" src="{poster_url}" alt="Постер {_esc(title)}" loading="lazy" decoding="async">'
+        f'<img class="poster-img" src="{poster_url}" alt="Poster for {_esc(title)}" loading="lazy" decoding="async">'
         if poster_url
         else '<div class="poster-placeholder" aria-hidden="true">🎬</div>'
     )
@@ -224,7 +223,7 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
     if imdb_id:
         imdb_chip = f'<span class="meta-chip">{_esc(imdb_id)}</span>'
     else:
-        imdb_chip = '<span class="meta-chip meta-warn">IMDb не найден</span>'
+        imdb_chip = '<span class="meta-chip meta-warn">IMDb not found</span>'
 
     meta_bits: list[str] = []
     if runtime:
@@ -238,7 +237,7 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
     trailer_is_direct = bool(movie.get("trailer_is_direct"))
     trailer_html = ""
     if trailer_url:
-        trailer_label = "▶ Трейлер на YouTube" if trailer_is_direct else "🔍 Найти трейлер на YouTube"
+        trailer_label = "▶ Watch Trailer on YouTube" if trailer_is_direct else "🔍 Search Trailer on YouTube"
         trailer_html = (
             f'<div class="trailer-line">'
             f'<a class="trailer-btn" href="{trailer_url}" target="_blank" rel="noopener noreferrer">'
@@ -251,13 +250,13 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
         '<div class="movie-card">'
         f'<button type="button" class="thumb-btn poster-btn" '
         f'data-full-img="{preview_src}" data-poster="{poster_url}" data-title="{_esc(title)}" '
-        f'{"disabled" if not preview_src else ""} title="Увеличить изображение">'
+        f'{"disabled" if not preview_src else ""} title="Enlarge image">'
         f"{poster_html}</button>"
         '<div class="movie-info">'
         f'<div class="title-line">{title_inner}</div>'
         f'<div class="meta-line">{ " · ".join(meta_bits) }</div>'
         f'<div class="chip-line">{imdb_chip}'
-        + (f'<span class="meta-chip">{len(torrents)} раздач(и)</span>' if len(torrents) > 1 else "")
+        + (f'<span class="meta-chip">{len(torrents)} releases</span>' if len(torrents) > 1 else "")
         + "</div>"
         f"{trailer_html}"
         "</div>"
@@ -279,7 +278,7 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
             + "</td>"
         )
     else:
-        imdb_cell = '<td class="col-score" data-value=""><span class="score-badge badge-muted">—</span><div class="score-sub">нет оценки</div></td>'
+        imdb_cell = '<td class="col-score" data-value=""><span class="score-badge badge-muted">—</span><div class="score-sub">no rating</div></td>'
 
     # Rotten Tomatoes cell: Audience PRIMARY, Critics tiny in parentheses
     if rt_aud is not None or rt_crit is not None:
@@ -292,19 +291,19 @@ def _build_movie_row(movie: dict[str, Any], stream_base: str = "http://127.0.0.1
         aud_sub = (
             f'<div class="score-sub">{_esc(rt_aud_cnt)}</div>'
             if rt_aud_cnt
-            else '<div class="score-sub">оценка зрителей</div>'
+            else '<div class="score-sub">audience score</div>'
         )
         crit_html = (
-            f'<div class="rt-critics">(критики: {int(rt_crit)}%)</div>'
+            f'<div class="rt-critics">(critics: {int(rt_crit)}%)</div>'
             if rt_crit is not None
-            else '<div class="rt-critics">(критики: —)</div>'
+            else '<div class="rt-critics">(critics: —)</div>'
         )
         rt_cell = (
             f'<td class="col-score" data-value="{_esc(rt_sort)}">'
             f"{aud_badge}{aud_sub}{crit_html}</td>"
         )
     else:
-        rt_cell = '<td class="col-score" data-value=""><span class="score-badge badge-muted">—</span><div class="score-sub">нет на RT</div></td>'
+        rt_cell = '<td class="col-score" data-value=""><span class="score-badge badge-muted">—</span><div class="score-sub">not on RT</div></td>'
 
     search_blob = " ".join(
         [title, description, countries_str, genres_str, str(year or ""), imdb_id]
@@ -346,9 +345,9 @@ def _build_audit_section(excluded_items: list[dict[str, str]]) -> str:
     )
     return (
         '<details class="audit-panel">'
-        f"<summary>Отфильтровано ({len(excluded_items)}) — {summary_pills}</summary>"
+        f"<summary>Filtered out ({len(excluded_items)}) — {summary_pills}</summary>"
         '<div class="audit-body">'
-        '<table class="audit-table"><thead><tr><th scope="col">Причина</th><th scope="col">Название</th></tr></thead>'
+        '<table class="audit-table"><thead><tr><th scope="col">Reason</th><th scope="col">Title</th></tr></thead>'
         f"<tbody>{rows}</tbody></table>"
         "</div>"
         "</details>"
@@ -363,7 +362,7 @@ def render_report(
     config: dict[str, Any],
 ) -> str:
     """Render complete self-contained HTML report."""
-    generated_at = datetime.now().strftime("%d.%m.%Y %H:%M")
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     # Initial sort: IMDb descending, unrated last, tie-break by RT audience then max seeders
     sorted_movies = sorted(
@@ -389,14 +388,14 @@ def render_report(
     kept_torrents = int(stats.get("kept_torrents") or 0)
     unique_movies = len(sorted_movies)
     excluded_count = len(excluded_items)
-    excluded_countries = ", ".join(config.get("excluded_countries") or []) or "нет"
+    excluded_countries = ", ".join(config.get("excluded_countries") or []) or "none"
 
     threshold_bits: list[str] = []
     if config.get("min_imdb_rating") is not None:
         threshold_bits.append(f"IMDb ≥ {config['min_imdb_rating']}")
     if config.get("min_rt_audience") is not None:
-        threshold_bits.append(f"RT зрители ≥ {config['min_rt_audience']}%")
-    thresholds_html = f" · Пороги: {_esc(' · '.join(threshold_bits))}" if threshold_bits else ""
+        threshold_bits.append(f"RT Audience ≥ {config['min_rt_audience']}%")
+    thresholds_html = f" · Thresholds: {_esc(' · '.join(threshold_bits))}" if threshold_bits else ""
 
     safe_source_url = _safe_url(source_url)
     source_link = (
@@ -406,12 +405,12 @@ def render_report(
     )
 
     return f"""<!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>LimeTorrents — Анализ фильмов ({_esc(generated_at)})</title>
+  <title>limer — Movie Torrents Analyzer ({_esc(generated_at)})</title>
   <style>
     :root {{
       --bg-light: #f4f6f9;
@@ -1286,7 +1285,7 @@ def render_report(
         position: static;
         max-inline-size: none;
       }}
-      .col-date::before {{ content: "Дата выхода: "; font-weight: 700; color: var(--muted); }}
+      .col-date::before {{ content: "Release Date: "; font-weight: 700; color: var(--muted); }}
       .col-score:nth-of-type(2)::before {{ content: "IMDb: "; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }}
       .col-score:nth-of-type(3)::before {{ content: "Rotten Tomatoes: "; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }}
       .col-desc {{ max-inline-size: none; }}
@@ -1297,47 +1296,47 @@ def render_report(
 <body>
   <header class="page-header">
     <div>
-      <h1>LimeTorrents — Анализ фильмов</h1>
-      <p class="subtitle">Источник: {source_link} · Сформировано: {_esc(generated_at)} · Исключённые страны: {_esc(excluded_countries)}{thresholds_html}</p>
+      <h1>limer — Movie Torrents Analyzer</h1>
+      <p class="subtitle">Source: {source_link} · Generated: {_esc(generated_at)} · Excluded countries: {_esc(excluded_countries)}{thresholds_html}</p>
     </div>
     <div class="header-right">
-      <span class="stat-pill stream-pill" id="stream-status"><strong>○ Проверка стрим-сервера…</strong></span>
-      <span class="stat-pill">Всего торрентов: <strong>{total_scraped}</strong></span>
-      <span class="stat-pill">После фильтров: <strong>{kept_torrents}</strong></span>
-      <span class="stat-pill">Уникальных фильмов: <strong>{unique_movies}</strong></span>
-      <span class="stat-pill">Отброшено: <strong>{excluded_count}</strong></span>
-      <button type="button" class="theme-btn" id="theme-toggle" title="Переключить тему">Тема: Авто</button>
+      <span class="stat-pill stream-pill" id="stream-status"><strong>○ Checking stream server…</strong></span>
+      <span class="stat-pill">Total torrents: <strong>{total_scraped}</strong></span>
+      <span class="stat-pill">Kept: <strong>{kept_torrents}</strong></span>
+      <span class="stat-pill">Unique movies: <strong>{unique_movies}</strong></span>
+      <span class="stat-pill">Filtered out: <strong>{excluded_count}</strong></span>
+      <button type="button" class="theme-btn" id="theme-toggle" title="Toggle theme">Theme: Auto</button>
     </div>
   </header>
 
-  <section class="controls-bar" aria-label="Фильтры таблицы">
+  <section class="controls-bar" aria-label="Table filters">
     <div class="controls-card">
       <div class="filter-group filter-search">
-        <label for="f-search">Поиск</label>
-        <input type="search" id="f-search" placeholder="Название, описание, страна, жанр...">
+        <label for="f-search">Search</label>
+        <input type="search" id="f-search" placeholder="Title, synopsis, country, genre...">
       </div>
       <div class="filter-group">
-        <label for="f-imdb">IMDb от</label>
-        <input type="number" id="f-imdb" min="0" max="10" step="0.5" placeholder="любой">
+        <label for="f-imdb">Min IMDb</label>
+        <input type="number" id="f-imdb" min="0" max="10" step="0.5" placeholder="any">
       </div>
       <div class="filter-group">
-        <label for="f-rt">RT зрители от (%)</label>
-        <input type="number" id="f-rt" min="0" max="100" step="5" placeholder="любой">
+        <label for="f-rt">Min RT Audience (%)</label>
+        <input type="number" id="f-rt" min="0" max="100" step="5" placeholder="any">
       </div>
       <div class="filter-group">
-        <label for="f-year">Год от</label>
-        <input type="number" id="f-year" min="1920" max="2030" step="1" placeholder="любой">
+        <label for="f-year">Min Year</label>
+        <input type="number" id="f-year" min="1920" max="2030" step="1" placeholder="any">
       </div>
       <div class="filter-group">
-        <label for="f-res">Разрешение</label>
+        <label for="f-res">Resolution</label>
         <select id="f-res">
-          <option value="all">Все</option>
-          <option value="1080">1080p и выше</option>
-          <option value="4k">Только 4K (2160p)</option>
+          <option value="all">All</option>
+          <option value="1080">1080p+</option>
+          <option value="4k">4K (2160p) only</option>
         </select>
       </div>
-      <button type="button" class="reset-btn" id="f-reset">Сбросить</button>
-      <div class="visible-count" id="visible-count">Показано: {unique_movies} из {unique_movies}</div>
+      <button type="button" class="reset-btn" id="f-reset">Reset</button>
+      <div class="visible-count" id="visible-count">Showing {unique_movies} of {unique_movies}</div>
     </div>
   </section>
 
@@ -1345,17 +1344,17 @@ def render_report(
     <div role="status" class="sr-only" id="sort-status"></div>
     <div tabindex="0" role="region" aria-labelledby="movies-caption" class="table-wrapper">
       <table id="movies-table">
-        <caption id="movies-caption" class="sr-only">Отфильтрованный список фильмов с рейтингами IMDb, Rotten Tomatoes и вложенными таблицами раздач</caption>
+        <caption id="movies-caption" class="sr-only">Filtered list of movies with IMDb and Rotten Tomatoes ratings and nested torrent release tables</caption>
         <thead>
           <tr>
             <th scope="col" data-type="text">
               <button type="button" commandfor="movies-table" command="--sort" aria-description="Sortable">
-                <span>Фильм</span><span class="sort-icon" aria-hidden="true"></span>
+                <span>Movie</span><span class="sort-icon" aria-hidden="true"></span>
               </button>
             </th>
             <th scope="col" data-type="text">
               <button type="button" commandfor="movies-table" command="--sort" aria-description="Sortable">
-                <span>Дата выхода</span><span class="sort-icon" aria-hidden="true"></span>
+                <span>Release Date</span><span class="sort-icon" aria-hidden="true"></span>
               </button>
             </th>
             <th scope="col" data-type="number" aria-sort="descending">
@@ -1368,10 +1367,10 @@ def render_report(
                 <span>Rotten Tomatoes</span><span class="sort-icon" aria-hidden="true"></span>
               </button>
             </th>
-            <th scope="col">Описание</th>
+            <th scope="col">Synopsis</th>
             <th scope="col" data-type="number">
               <button type="button" commandfor="movies-table" command="--sort" aria-description="Sortable">
-                <span>Торренты</span><span class="sort-icon" aria-hidden="true"></span>
+                <span>Torrents</span><span class="sort-icon" aria-hidden="true"></span>
               </button>
             </th>
           </tr>
@@ -1380,7 +1379,7 @@ def render_report(
           {movie_rows_html}
         </tbody>
       </table>
-      <div class="empty-state" id="empty-state">Нет фильмов, подходящих под текущие фильтры.</div>
+      <div class="empty-state" id="empty-state">No movies match the current filters.</div>
     </div>
 
     {audit_html}
@@ -1388,8 +1387,8 @@ def render_report(
 
   <dialog id="media-dialog" aria-labelledby="dialog-title">
     <div class="dialog-head">
-      <h2 id="dialog-title">Изображение</h2>
-      <button type="button" class="reset-btn" id="dialog-close">Закрыть</button>
+      <h2 id="dialog-title">Preview</h2>
+      <button type="button" class="reset-btn" id="dialog-close">Close</button>
     </div>
     <div class="dialog-body">
       <img id="dialog-img" src="" alt="">
@@ -1401,7 +1400,7 @@ def render_report(
       const table = document.getElementById('movies-table');
       const tbody = table.tBodies[0];
       const statusEl = document.getElementById('sort-status');
-      const collator = new Intl.Collator('ru', {{ numeric: true, sensitivity: 'base' }});
+      const collator = new Intl.Collator('en', {{ numeric: true, sensitivity: 'base' }});
       const canMoveBefore = typeof tbody.moveBefore === 'function';
 
       function reorderRows(orderedRows) {{
@@ -1447,7 +1446,7 @@ def render_report(
         }});
 
         reorderRows(keyed.map((k) => k.row));
-        statusEl.textContent = `Отсортировано по «${{button.textContent.trim()}}», ${{direction === 'ascending' ? 'по возрастанию' : 'по убыванию'}}, строк: ${{rows.length}}`;
+        statusEl.textContent = `Sorted by "${{button.textContent.trim()}}", ${{direction}}, ${{rows.length}} rows`;
       }}
 
       table.addEventListener('command', (event) => {{
@@ -1505,7 +1504,7 @@ def render_report(
           if (ok) shown++;
         }}
 
-        visibleCount.textContent = `Показано: ${{shown}} из ${{rows.length}}`;
+        visibleCount.textContent = `Showing ${{shown}} of ${{rows.length}}`;
         emptyState.style.display = shown === 0 ? 'block' : 'none';
       }}
 
@@ -1530,7 +1529,7 @@ def render_report(
             copyBtn.textContent = '✓';
             setTimeout(() => {{ copyBtn.textContent = prev; }}, 1200);
           }} catch {{
-            window.prompt('Скопируйте magnet-ссылку:', mag);
+            window.prompt('Copy magnet link:', mag);
           }}
           return;
         }}
@@ -1539,7 +1538,7 @@ def render_report(
         if (thumbBtn && !thumbBtn.disabled) {{
           const fullImg = thumbBtn.dataset.fullImg || thumbBtn.dataset.poster;
           if (!fullImg) return;
-          dialogTitle.textContent = thumbBtn.dataset.title || 'Изображение';
+          dialogTitle.textContent = thumbBtn.dataset.title || 'Preview';
           dialogImg.src = fullImg;
           dialogImg.alt = thumbBtn.dataset.title || '';
           dialog.showModal();
@@ -1558,7 +1557,7 @@ def render_report(
       // Theme toggle (auto -> dark -> light -> auto)
       const themeBtn = document.getElementById('theme-toggle');
       const modes = ['auto', 'dark', 'light'];
-      const labels = {{ auto: 'Тема: Авто', dark: 'Тема: Тёмная', light: 'Тема: Светлая' }};
+      const labels = {{ auto: 'Theme: Auto', dark: 'Theme: Dark', light: 'Theme: Light' }};
       let currentTheme = 'auto';
       try {{
         const saved = localStorage.getItem('limetor-theme');
@@ -1595,13 +1594,13 @@ def render_report(
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {{
           if (data && data.ok) {{
-            setStreamBadge('ready', '● Стрим-сервер готов');
+            setStreamBadge('ready', '● Stream server ready');
           }} else {{
-            setStreamBadge('offline', '○ Стрим-сервер выключен');
+            setStreamBadge('offline', '○ Stream server offline');
           }}
         }})
         .catch(() => {{
-          setStreamBadge('offline', '○ Стрим-сервер выключен', ' (запустите python3 analyze.py)');
+          setStreamBadge('offline', '○ Stream server offline', ' (run python3 analyze.py)');
         }});
     }})();
   </script>

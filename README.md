@@ -23,7 +23,7 @@ No external servers, API keys, or cloud services — everything runs locally on 
   - sortable columns, instant client-side filters (search, min IMDb, min RT Audience, min year, `4K`/`1080p+`), and Auto/Light/Dark theme toggle;
   - collapsible **Filtered out** audit table at the bottom listing every excluded torrent and the exact reason.
 - **Optional live BitTorrent preview player**:
-  - clicking **▶ Смотреть** (Watch) opens a local browser player (`http://127.0.0.1:8787/watch?...`) powered by `WebTorrent`, streaming directly from the magnet swarm with arbitrary timeline seeking;
+  - clicking **▶ Watch** opens a local browser player (`http://127.0.0.1:8787/watch?...`) powered by `WebTorrent`, streaming directly from the magnet swarm with arbitrary timeline seeking;
   - automatic mode detection via `ffprobe`:
     - **Direct stream** for browser-native MP4/WebM (H.264/AAC);
     - **Remux (AAC)** for H.264 in MKV or with AC3/EAC3/DTS audio;
@@ -150,4 +150,3 @@ node server/test_server.mjs
 
 - Designed strictly for personal local use. The streaming server binds exclusively to `127.0.0.1`.
 - `WebTorrent` runs with `{ lsd: false, utp: false }` so it does not conflict with desktop BitTorrent clients (such as Transmission) on UDP port `6771`.
-- Note: UI labels inside the generated `report.html` and `server/player.html` are currently in Russian.

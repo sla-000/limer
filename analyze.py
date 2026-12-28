@@ -144,7 +144,7 @@ def start_stream_server_foreground(config: dict) -> subprocess.Popen | None:
     node_bin = shutil.which("node")
     if not node_bin or not server_script.exists() or not webtorrent_dir.exists():
         print(
-            "      Стрим-сервер предпросмотра не установлен (выполните: cd server && npm install --omit=optional)",
+            "      Preview stream server not installed (run: cd server && npm install --omit=optional)",
             file=sys.stderr,
         )
         return None
@@ -167,7 +167,7 @@ def start_stream_server_foreground(config: dict) -> subprocess.Popen | None:
             env=env,
         )
     except Exception as exc:
-        print(f"      Не удалось запустить стрим-сервер: {exc}", file=sys.stderr)
+        print(f"      Failed to start stream server: {exc}", file=sys.stderr)
         return None
     finally:
         log_file.close()
@@ -198,9 +198,9 @@ def run(args: argparse.Namespace) -> int:
     ttl_hours = float(config.get("cache_ttl_hours", 24))
     max_workers = int(config.get("max_workers", 6))
 
-    print(f"[1/5] Загрузка списка торрентов: {url}")
+    print(f"[1/5] Fetching torrent list: {url}")
     raw_rows = fetch_limetorrents(url)
-    print(f"      Найдено строк: {len(raw_rows)}")
+    print(f"      Found rows: {len(raw_rows)}")
 
     excluded_items: list[dict[str, str]] = []
     kept_items: list[TorrentItem] = []
@@ -214,8 +214,8 @@ def run(args: argparse.Namespace) -> int:
             kept_items.append(item)
 
     print(
-        f"[2/5] Предфильтр (CAM/TS/SCR, языки, сериалы): оставлено {len(kept_items)}, "
-        f"отброшено {len(excluded_items)}"
+        f"[2/5] Pre-filter (CAM/TS/SCR, languages, TV episodes): kept {len(kept_items)}, "
+        f"dropped {len(excluded_items)}"
     )
 
     groups: dict[str, list[TorrentItem]] = defaultdict(list)
@@ -227,17 +227,17 @@ def run(args: argparse.Namespace) -> int:
             group_queries[gk] = (item.clean_title, item.year)
 
     candidates = [(gk, title, year) for gk, (title, year) in group_queries.items()]
-    print(f"[3/5] Поиск метаданных (IMDb, Cinemeta, Rotten Tomatoes) для {len(candidates)} уникальных названий...")
+    print(f"[3/5] Fetching metadata (IMDb, Cinemeta, Rotten Tomatoes) for {len(candidates)} unique titles...")
     cache = MetadataCache(cache_dir / "metadata_cache.json", ttl_hours=ttl_hours, refresh=args.refresh_cache)
     enriched = enrich_candidates(candidates, cache, max_workers=max_workers)
 
     imdb_ids = {m.get("imdb_id", "") for m in enriched.values() if m.get("imdb_id")}
-    print(f"[4/5] Загрузка свежих рейтингов IMDb (title.ratings.tsv.gz) для {len(imdb_ids)} фильмов...")
+    print(f"[4/5] Loading fresh IMDb ratings (title.ratings.tsv.gz) for {len(imdb_ids)} movies...")
     ratings_map: dict[str, tuple[float, int]] = {}
     try:
         ratings_map = load_imdb_ratings(imdb_ids, cache_dir, ttl_hours=ttl_hours, refresh=args.refresh_cache)
     except Exception as exc:
-        print(f"      Предупреждение: не удалось загрузить IMDb dataset ({exc}); используется Cinemeta.", file=sys.stderr)
+        print(f"      Warning: failed to load IMDb dataset ({exc}); falling back to Cinemeta.", file=sys.stderr)
 
     for meta in enriched.values():
         tid = meta.get("imdb_id")
@@ -321,7 +321,7 @@ def run(args: argparse.Namespace) -> int:
         "excluded_count": len(excluded_items),
     }
 
-    print(f"[5/5] Генерация HTML-отчёта: {output_path}")
+    print(f"[5/5] Generating HTML report: {output_path}")
     html_doc = render_report(final_movies, stats, excluded_items, url, config)
     output_path.write_text(html_doc, encoding="utf-8")
 
@@ -332,13 +332,13 @@ def run(args: argparse.Namespace) -> int:
     rt_matched = sum(1 for m in final_movies if m.get("rt_audience_score") is not None)
 
     print(
-        f"\nГотово за {elapsed:.1f} с!\n"
-        f"  Торрентов собрано:     {len(raw_rows)}\n"
-        f"  Уникальных фильмов:    {len(final_movies)} (раздач: {kept_final_torrents})\n"
-        f"  Найдено на IMDb:       {imdb_matched}/{len(final_movies)} (с оценкой: {imdb_rated})\n"
-        f"  Оценка зрителей RT:    {rt_matched}/{len(final_movies)}\n"
-        f"  Отброшено всего:       {len(excluded_items)} {dict(reason_counts)}\n"
-        f"  Отчёт:                 {output_path}"
+        f"\nDone in {elapsed:.1f}s!\n"
+        f"  Torrents scraped:      {len(raw_rows)}\n"
+        f"  Unique movies:         {len(final_movies)} (releases: {kept_final_torrents})\n"
+        f"  Matched on IMDb:       {imdb_matched}/{len(final_movies)} (rated: {imdb_rated})\n"
+        f"  RT Audience scores:    {rt_matched}/{len(final_movies)}\n"
+        f"  Total filtered out:    {len(excluded_items)} {dict(reason_counts)}\n"
+        f"  Report:                {output_path}"
     )
 
     server_proc: subprocess.Popen | None = None
@@ -346,7 +346,7 @@ def run(args: argparse.Namespace) -> int:
     if not args.no_serve:
         server_proc = start_stream_server_foreground(config)
         if server_proc is not None:
-            print(f"  Стрим-сервер:          готов ({base_url})")
+            print(f"  Stream server:         ready ({base_url})")
 
     should_open = (not args.no_open) and bool(config.get("open_browser", True))
     if should_open:
@@ -357,14 +357,14 @@ def run(args: argparse.Namespace) -> int:
 
     if server_proc is not None:
         print(
-            f"\nСтрим-сервер запущен: {base_url}/\n"
-            "Нажмите Ctrl+C, чтобы остановить сервер и вернуться в консоль…",
+            f"\nStream server running at: {base_url}/\n"
+            "Press Ctrl+C to stop the server and return to the shell...",
             flush=True,
         )
         try:
             server_proc.wait()
         except KeyboardInterrupt:
-            print("\nОстановка стрим-сервера…", flush=True)
+            print("\nStopping stream server...", flush=True)
             if server_proc.poll() is None:
                 server_proc.terminate()
                 try:
@@ -372,7 +372,7 @@ def run(args: argparse.Namespace) -> int:
                 except subprocess.TimeoutExpired:
                     server_proc.kill()
                     server_proc.wait(timeout=2)
-            print("Стрим-сервер остановлен.")
+            print("Stream server stopped.")
 
     return 0
 
