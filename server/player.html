@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Предпросмотр видео — LimeTorrents</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-elev: #1b212e;
+      --border: #2a3242;
+      --text: #eef2f7;
+      --muted: #98a4b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      color-scheme: dark;
+      accent-color: var(--accent);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-block {
+      min-width: 0;
+      flex: 1 1 300px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .release-sub {
+      margin-top: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actions-block {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn,
+    select,
+    input[type="text"] {
+      font: inherit;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-elev);
+      color: var(--text);
+      padding: 6px 10px;
+      min-height: 34px;
+    }
+
+    .btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .status-strip {
+      padding: 8px 18px;
+      background: #10141c;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+    }
+    .dot.ok { background: var(--good); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+
+    .status-strip strong {
+      color: var(--text);
+    }
+
+    .player-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .video-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    video#player {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 18, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .overlay-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .overlay-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-width: 520px;
+    }
+
+    .controls-panel {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .time-label {
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 128px;
+      white-space: nowrap;
+    }
+    .time-label strong {
+      color: var(--text);
+    }
+
+    /* Native range slider styled per Modern Web Guidance */
+    input[type="range"].media-slider {
+      --slider-track-size: 0.45rem;
+      --slider-thumb-size: 1rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: #2f394c;
+      --slider-fill-color: #3b82f6;
+      --slider-thumb-color: #60a5fa;
+      --slider-direction: to right;
+      --attr-min: 0;
+      --attr-max: 100;
+      --control-value: 0;
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) /
+        max(0.0001, (var(--attr-max) - var(--attr-min))) * 100%
+      );
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].media-slider::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"].media-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 0;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"].media-slider::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"].media-slider::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"].media-slider::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 0;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"].media-slider:focus-visible {
+      outline: 2px solid var(--slider-fill-color);
+      outline-offset: 4px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: 132px;
+    }
+
+    .jump-input {
+      width: 96px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .hint-bar {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .topbar, .status-strip { padding-inline: 12px; }
+      .player-stage { padding: 10px; }
+      .time-label { min-width: 102px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="movie-title">Загрузка торрента…</h1>
+      <div class="release-sub" id="release-name"></div>
+    </div>
+    <div class="actions-block">
+      <select id="file-select" aria-label="Видеофайл" hidden></select>
+      <label for="mode-select" class="release-sub" style="margin:0;">Режим:</label>
+      <select id="mode-select" aria-label="Режим воспроизведения">
+        <option value="auto">Авто</option>
+        <option value="direct">Прямой поток</option>
+        <option value="remux">Ремукс (AAC)</option>
+        <option value="transcode">Перекодировка (H.264)</option>
+      </select>
+      <button type="button" class="btn" id="btn-iina" hidden>Открыть в IINA</button>
+      <button type="button" class="btn" id="btn-vlc" hidden>Открыть в VLC</button>
+      <button type="button" class="btn btn-danger" id="btn-stop">Остановить и очистить</button>
+    </div>
+  </header>
+
+  <section class="status-strip" aria-live="polite">
+    <span class="pill"><span class="dot warn" id="state-dot"></span><strong id="state-text">Инициализация…</strong></span>
+    <span class="pill">Пиры: <strong id="stat-peers">0</strong></span>
+    <span class="pill">Скорость: <strong id="stat-speed">0 МБ/с</strong></span>
+    <span class="pill">Загружено: <strong id="stat-progress">0%</strong></span>
+    <span class="pill">Кодеки: <strong id="stat-codecs">анализ…</strong></span>
+    <span class="pill">Поток: <strong id="stat-mode">—</strong></span>
+  </section>
+
+  <main class="player-stage">
+    <div class="video-shell" id="video-shell">
+      <video id="player" autoplay playsinline></video>
+      <div class="overlay" id="overlay">
+        <div class="spinner" id="overlay-spinner"></div>
+        <div class="overlay-title" id="overlay-title">Подключаемся к пирам…</div>
+        <div class="overlay-sub" id="overlay-sub">Ищем раздачу в сети BitTorrent и загружаем заголовок видео.</div>
+      </div>
+    </div>
+
+    <div class="controls-panel">
+      <div class="seek-row">
+        <span class="time-label"><strong id="time-current">00:00:00</strong> / <span id="time-total">--:--:--</span></span>
+        <input
+          type="range"
+          id="seek-bar"
+          class="media-slider"
+          min="0"
+          max="0"
+          step="1"
+          value="0"
+          aria-label="Перемотка видео"
+          aria-valuetext="00:00:00"
+        >
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <button type="button" class="btn btn-primary" id="btn-play" aria-label="Воспроизвести или пауза">▶</button>
+          <button type="button" class="btn" id="btn-back" title="Назад на 10 сек (←)">-10с</button>
+          <button type="button" class="btn" id="btn-fwd" title="Вперёд на 30 сек (→)">+30с</button>
+          <button type="button" class="btn" id="btn-mute" title="Звук (M)">🔊</button>
+          <div class="vol-wrap">
+            <input type="range" id="vol-bar" class="media-slider" min="0" max="1" step="0.05" value="1" aria-label="Громкость">
+          </div>
+          <select id="speed-select" aria-label="Скорость воспроизведения">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <input type="text" id="jump-input" class="jump-input" placeholder="ЧЧ:ММ:СС" aria-label="Перейти к времени">
+          <button type="button" class="btn" id="btn-jump">Перейти</button>
+          <button type="button" class="btn" id="btn-fs" title="Полный экран (F)">⛶</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-bar">
+      Горячие клавиши: Пробел — пауза · ← / → — ±10с/±30с · M — звук · F — полный экран. Перемотка работает в любую точку фильма.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const magnet = params.get('magnet') || '';
+      const movieTitle = params.get('title') || 'Предпросмотр торрента';
+      const releaseName = params.get('release') || '';
+
+      const titleEl = document.getElementById('movie-title');
+      const releaseEl = document.getElementById('release-name');
+      const fileSelect = document.getElementById('file-select');
+      const modeSelect = document.getElementById('mode-select');
+      const btnIina = document.getElementById('btn-iina');
+      const btnVlc = document.getElementById('btn-vlc');
+      const btnStop = document.getElementById('btn-stop');
+
+      const stateDot = document.getElementById('state-dot');
+      const stateText = document.getElementById('state-text');
+      const statPeers = document.getElementById('stat-peers');
+      const statSpeed = document.getElementById('stat-speed');
+      const statProgress = document.getElementById('stat-progress');
+      const statCodecs = document.getElementById('stat-codecs');
+      const statMode = document.getElementById('stat-mode');
+
+      const videoShell = document.getElementById('video-shell');
+      const video = document.getElementById('player');
+      const overlay = document.getElementById('overlay');
+      const overlaySpinner = document.getElementById('overlay-spinner');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlaySub = document.getElementById('overlay-sub');
+
+      const timeCurrent = document.getElementById('time-current');
+      const timeTotal = document.getElementById('time-total');
+      const seekBar = document.getElementById('seek-bar');
+      const volBar = document.getElementById('vol-bar');
+      const btnPlay = document.getElementById('btn-play');
+      const btnBack = document.getElementById('btn-back');
+      const btnFwd = document.getElementById('btn-fwd');
+      const btnMute = document.getElementById('btn-mute');
+      const speedSelect = document.getElementById('speed-select');
+      const jumpInput = document.getElementById('jump-input');
+      const btnJump = document.getElementById('btn-jump');
+      const btnFs = document.getElementById('btn-fs');
+
+      titleEl.textContent = movieTitle;
+      releaseEl.textContent = releaseName;
+      document.title = `${movieTitle} — Предпросмотр`;
+
+      let currentHash = null;
+      let pollTimer = null;
+      let stopped = false;
+      let activeMode = null; // 'direct' | 'remux' | 'transcode'
+      let selectedModePref = 'auto';
+      let duration = 0;
+      let seekOffset = 0;
+      let isScrubbing = false;
+      let streamStarted = false;
+      let lastFileListKey = '';
+
+      function syncSlider(el) {
+        el.style.setProperty('--attr-min', el.min || '0');
+        el.style.setProperty('--attr-max', el.max || '100');
+        el.style.setProperty('--control-value', el.value || '0');
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(h)}:${pad(m)}:${pad(r)}`;
+      }
+
+      function parseTimestamp(str) {
+        const clean = (str || '').trim();
+        if (!clean) return null;
+        if (/^\d+$/.test(clean)) return Number(clean);
+        const parts = clean.split(':').map((p) => Number(p));
+        if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return null;
+      }
+
+      function formatBytes(bytes) {
+        const b = Number(bytes) || 0;
+        if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} ГБ`;
+        if (b >= 1024 ** 2) return `${(b / 1024 ** 2).toFixed(1)} МБ`;
+        if (b >= 1024) return `${(b / 1024).toFixed(0)} КБ`;
+        return `${b} Б`;
+      }
+
+      function setOverlay(visible, title, sub, spinning = true) {
+        overlay.classList.toggle('hidden', !visible);
+        overlaySpinner.style.display = spinning ? 'block' : 'none';
+        if (title) overlayTitle.textContent = title;
+        if (sub !== undefined) overlaySub.textContent = sub;
+      }
+
+      function modeLabel(mode) {
+        if (mode === 'direct') return 'Прямой поток';
+        if (mode === 'remux') return 'Ремукс (AAC)';
+        if (mode === 'transcode') return 'Перекодировка (H.264)';
+        return '—';
+      }
+
+      function getCurrentTime() {
+        if (activeMode === 'direct') return Number(video.currentTime) || 0;
+        return seekOffset + (Number(video.currentTime) || 0);
+      }
+
+      function startPlayback(mode, startAtSec = 0) {
+        if (!currentHash || stopped) return;
+        activeMode = mode;
+        statMode.textContent = modeLabel(mode);
+        const clampedStart = Math.max(0, duration > 0 ? Math.min(startAtSec, Math.max(0, duration - 1)) : startAtSec);
+
+        if (mode === 'direct') {
+          seekOffset = 0;
+          streamStarted = true;
+          setOverlay(true, 'Запуск прямого потока…', 'Буферизация из сети BitTorrent…');
+          video.src = `/api/raw/${currentHash}`;
+          video.load();
+          video.addEventListener(
+            'loadedmetadata',
+            () => {
+              if (Number.isFinite(video.duration) && video.duration > 0) {
+                duration = video.duration;
+                seekBar.max = String(Math.floor(duration));
+                timeTotal.textContent = formatTime(duration);
+                syncSlider(seekBar);
+              }
+              if (clampedStart > 0) video.currentTime = clampedStart;
+              video.play().catch(() => {});
+            },
+            { once: true }
+          );
+        } else {
+          seekOffset = clampedStart;
+          streamStarted = true;
+          setOverlay(
+            true,
+            clampedStart > 0 ? `Перемотка к ${formatTime(clampedStart)}…` : 'Запуск видеопотока…',
+            mode === 'remux'
+              ? 'Быстрый ремукс контейнера и конвертация звука в AAC…'
+              : 'Аппаратное декодирование/конвертация видео в H.264 + AAC…'
+          );
+          video.src = `/api/transcode/${currentHash}?start=${encodeURIComponent(clampedStart)}&mode=${mode}&_=${Date.now()}`;
+          video.load();
+          video.play().catch(() => {});
+        }
+        video.playbackRate = Number(speedSelect.value) || 1;
+      }
+
+      function seekTo(targetSec) {
+        if (!currentHash || !activeMode) return;
+        const clamped = Math.max(0, duration > 0 ? Math.min(targetSec, Math.max(0, duration - 1)) : targetSec);
+        if (activeMode === 'direct') {
+          video.currentTime = clamped;
+          timeCurrent.textContent = formatTime(clamped);
+          seekBar.value = String(Math.floor(clamped));
+          seekBar.setAttribute('aria-valuetext', formatTime(clamped));
+          syncSlider(seekBar);
+        } else {
+          seekBar.value = String(Math.floor(clamped));
+          seekBar.setAttribute('aria-valuetext', formatTime(clamped));
+          timeCurrent.textContent = formatTime(clamped);
+          syncSlider(seekBar);
+          startPlayback(activeMode, clamped);
+        }
+      }
+
+      function updateStatusUI(st) {
+        if (!st) return;
+        statPeers.textContent = String(st.numPeers || 0);
+        statSpeed.textContent = `${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} МБ/с`;
+        const pct = ((st.progress || 0) * 100).toFixed(1);
+        statProgress.textContent = st.fileSize
+          ? `${pct}% (${formatBytes(st.downloaded)} / ${formatBytes(st.fileSize)})`
+          : `${pct}%`;
+
+        if (st.players) {
+          btnIina.hidden = !st.players.iina;
+          btnVlc.hidden = !st.players.vlc;
+        }
+
+        if (st.fileName && !releaseName) {
+          releaseEl.textContent = st.fileName;
+        }
+
+        if (Array.isArray(st.videoFiles) && st.videoFiles.length > 1) {
+          const key = st.videoFiles.map((f) => `${f.index}:${f.name}`).join('|');
+          if (key !== lastFileListKey) {
+            lastFileListKey = key;
+            fileSelect.replaceChildren();
+            for (const f of st.videoFiles) {
+              const opt = document.createElement('option');
+              opt.value = String(f.index);
+              opt.textContent = `${f.name} (${formatBytes(f.size)})`;
+              if (f.index === st.fileIndex) opt.selected = true;
+              fileSelect.appendChild(opt);
+            }
+            fileSelect.hidden = false;
+          }
+        }
+
+        if (st.state === 'error') {
+          stateDot.className = 'dot err';
+          stateText.textContent = 'Ошибка';
+          setOverlay(true, 'Не удалось открыть торрент', st.error || 'Проверьте magnet-ссылку.', false);
+          return;
+        }
+
+        if (st.state === 'metadata') {
+          stateDot.className = 'dot warn';
+          stateText.textContent = 'Поиск метаданных…';
+          setOverlay(
+            true,
+            'Подключаемся к пирам…',
+            `Пиров: ${st.numPeers || 0} · Ожидаем структуру файлов из BitTorrent-сети.`
+          );
+          return;
+        }
+
+        stateDot.className = 'dot ok';
+        stateText.textContent = st.probe ? 'Готово к просмотру' : 'Анализ кодеков…';
+
+        if (st.probe) {
+          const vc = (st.probe.videoCodec || '?').toUpperCase();
+          const ac = (st.probe.audioCodec || '?').toUpperCase();
+          const res = st.probe.width && st.probe.height ? `${st.probe.width}×${st.probe.height} · ` : '';
+          statCodecs.textContent = `${res}${vc} / ${ac}`;
+
+          if (st.probe.duration > 0 && st.probe.duration !== duration) {
+            duration = st.probe.duration;
+            seekBar.max = String(Math.floor(duration));
+            timeTotal.textContent = formatTime(duration);
+            syncSlider(seekBar);
+          }
+
+          if (!streamStarted) {
+            const targetMode = selectedModePref === 'auto' ? st.probe.recommendedMode : selectedModePref;
+            startPlayback(targetMode, 0);
+          }
+        } else if (!streamStarted && st.state === 'ready') {
+          setOverlay(
+            true,
+            'Анализ видеофайла…',
+            `Пиров: ${st.numPeers || 0} · Скорость: ${((st.downloadSpeed || 0) / (1024 * 1024)).toFixed(2)} МБ/с · Определяем кодеки через ffprobe.`
+          );
+        }
+      }
+
+      async function pollStatus() {
+        if (!currentHash || stopped) return;
+        try {
+          const resp = await fetch(`/api/status/${currentHash}`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          updateStatusUI(data);
+        } catch {
+          // transient fetch failure
+        }
+      }
+
+      async function init() {
+        if (!magnet || !magnet.startsWith('magnet:?xt=urn:btih:')) {
+          stateDot.className = 'dot err';
+          stateText.textContent = 'Нет magnet-ссылки';
+          setOverlay(true, 'Некорректная ссылка', 'Откройте видео из report.html кнопкой «▶ Смотреть».', false);
+          return;
+        }
+        try {
+          const resp = await fetch('/api/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ magnet, title: movieTitle }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            stateDot.className = 'dot err';
+            stateText.textContent = 'Ошибка запуска';
+            setOverlay(true, 'Ошибка запуска торрента', data.error || 'Неизвестная ошибка.', false);
+            return;
+          }
+          currentHash = data.hash;
+          updateStatusUI(data.status);
+          pollTimer = setInterval(pollStatus, 1500);
+        } catch {
+          stateDot.className = 'dot err';
+          stateText.textContent = 'Сервер недоступен';
+          setOverlay(true, 'Стрим-сервер недоступен', 'Запустите python3 analyze.py или node server/index.mjs.', false);
+        }
+      }
+
+      // Video events
+      video.addEventListener('playing', () => {
+        setOverlay(false);
+        btnPlay.textContent = '⏸';
+      });
+      video.addEventListener('pause', () => {
+        btnPlay.textContent = '▶';
+      });
+      video.addEventListener('waiting', () => {
+        if (streamStarted) {
+          setOverlay(true, 'Буферизация…', 'Догружаем ближайшие фрагменты из сети BitTorrent…');
+        }
+      });
+      video.addEventListener('canplay', () => {
+        if (!video.paused) setOverlay(false);
+      });
+      video.addEventListener('error', () => {
+        if (!streamStarted || stopped) return;
+        setOverlay(
+          true,
+          'Ошибка воспроизведения',
+          'Попробуйте переключить режим на «Перекодировка (H.264)» или открыть поток в IINA/VLC.',
+          false
+        );
+      });
+      video.addEventListener('timeupdate', () => {
+        if (isScrubbing) return;
+        const cur = getCurrentTime();
+        timeCurrent.textContent = formatTime(cur);
+        if (duration > 0) {
+          seekBar.value = String(Math.floor(Math.min(cur, duration)));
+          seekBar.setAttribute('aria-valuetext', formatTime(cur));
+          syncSlider(seekBar);
+        }
+      });
+
+      // Controls
+      btnPlay.addEventListener('click', () => {
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+      });
+      btnBack.addEventListener('click', () => seekTo(getCurrentTime() - 10));
+      btnFwd.addEventListener('click', () => seekTo(getCurrentTime() + 30));
+
+      seekBar.addEventListener('input', () => {
+        isScrubbing = true;
+        const target = Number(seekBar.value) || 0;
+        timeCurrent.textContent = formatTime(target);
+        seekBar.setAttribute('aria-valuetext', formatTime(target));
+        syncSlider(seekBar);
+      });
+      seekBar.addEventListener('change', () => {
+        const target = Number(seekBar.value) || 0;
+        isScrubbing = false;
+        seekTo(target);
+      });
+
+      volBar.addEventListener('input', () => {
+        video.volume = Number(volBar.value);
+        video.muted = video.volume === 0;
+        btnMute.textContent = video.muted ? '🔇' : '🔊';
+        syncSlider(volBar);
+      });
+      syncSlider(volBar);
+
+      btnMute.addEventListener('click', () => {
+        video.muted = !video.muted;
+        btnMute.textContent = video.muted ? '🔇' : '🔊';
+      });
+
+      speedSelect.addEventListener('change', () => {
+        video.playbackRate = Number(speedSelect.value) || 1;
+      });
+
+      modeSelect.addEventListener('change', () => {
+        selectedModePref = modeSelect.value;
+        if (!currentHash) return;
+        const cur = getCurrentTime();
+        if (selectedModePref === 'auto') {
+          pollStatus().then(() => {});
+          return;
+        }
+        startPlayback(selectedModePref, cur);
+      });
+
+      fileSelect.addEventListener('change', async () => {
+        if (!currentHash) return;
+        const fileIndex = Number(fileSelect.value);
+        streamStarted = false;
+        activeMode = null;
+        duration = 0;
+        seekOffset = 0;
+        video.pause();
+        video.removeAttribute('src');
+        await fetch('/api/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ magnet, title: movieTitle, fileIndex }),
+        });
+        setOverlay(true, 'Переключение файла…', 'Анализируем выбранный видеофайл.');
+        pollStatus();
+      });
+
+      btnJump.addEventListener('click', () => {
+        const sec = parseTimestamp(jumpInput.value);
+        if (sec !== null) seekTo(sec);
+      });
+      jumpInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const sec = parseTimestamp(jumpInput.value);
+          if (sec !== null) seekTo(sec);
+        }
+      });
+
+      btnFs.addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else videoShell.requestFullscreen?.().catch(() => {});
+      });
+
+      async function openExternal(player) {
+        if (!currentHash) return;
+        try {
+          await fetch(`/api/open-player/${currentHash}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ player }),
+          });
+        } catch {
+          // ignore
+        }
+      }
+      btnIina.addEventListener('click', () => openExternal('iina'));
+      btnVlc.addEventListener('click', () => openExternal('vlc'));
+
+      btnStop.addEventListener('click', async () => {
+        stopped = true;
+        if (pollTimer) clearInterval(pollTimer);
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        if (currentHash) {
+          try {
+            await fetch(`/api/stop/${currentHash}`, { method: 'POST' });
+          } catch {
+            // ignore
+          }
+        }
+        stateDot.className = 'dot';
+        stateText.textContent = 'Остановлено и очищено';
+        setOverlay(true, 'Воспроизведение остановлено', 'Временные файлы торрента удалены. Вкладку можно закрыть.', false);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          seekTo(getCurrentTime() - 10);
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          seekTo(getCurrentTime() + 30);
+        } else if (e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') {
+          video.muted = !video.muted;
+          btnMute.textContent = video.muted ? '🔇' : '🔊';
+        } else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          else videoShell.requestFullscreen?.().catch(() => {});
+        }
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>

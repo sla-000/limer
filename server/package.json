@@ -1,0 +1,14 @@
+{
+  "name": "limetor-stream-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local BitTorrent HTTP range & ffmpeg streaming preview server for lime-tor",
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node test_server.mjs"
+  },
+  "dependencies": {
+    "webtorrent": "^3.0.21"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "url": "https://www.limetorrents.fun/cat_top/16/Movies/",
+  "output_html": "report.html",
+  "open_browser": true,
+  "cache_ttl_hours": 24,
+  "max_workers": 6,
+  "excluded_countries": [
+    "India"
+  ],
+  "exclude_country_mode": "primary",
+  "excluded_languages": [
+    "Telugu",
+    "Tamil",
+    "Hindi",
+    "Malayalam",
+    "Kannada",
+    "Punjabi",
+    "Bengali",
+    "Marathi",
+    "Gujarati",
+    "Bhojpuri",
+    "Tollywood",
+    "Bollywood"
+  ],
+  "excluded_language_abbrevs": [
+    "Tel",
+    "Tam",
+    "Hin",
+    "Mal",
+    "Kan"
+  ],
+  "excluded_quality_tags": [
+    "CAM",
+    "CAMRip",
+    "HDCAM",
+    "HDCAMRip",
+    "HQCAM",
+    "TS",
+    "HDTS",
+    "Telesync",
+    "Tele-Sync",
+    "TC",
+    "HDTC",
+    "Telecine",
+    "SCR",
+    "DVDScr",
+    "DVDScreener",
+    "BDSCR",
+    "Screener",
+    "WEB-SCR",
+    "PreDVD",
+    "PreDVDRip",
+    "PDVD",
+    "Workprint",
+    "WP"
+  ],
+  "exclude_tv_episodes": true,
+  "min_year": null,
+  "min_imdb_rating": 6.0,
+  "min_rt_audience": 75,
+  "stream_server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "auto_start": true,
+    "idle_cleanup_minutes": 10
+  }
+}

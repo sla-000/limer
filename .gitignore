@@ -1,0 +1,6 @@
+.DS_Store
+.cache/
+report.html
+__pycache__/
+*.pyc
+server/node_modules/
